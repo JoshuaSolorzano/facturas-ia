@@ -1,0 +1,335 @@
+{% extends "base.html" %}
+{% block title %}Historial — FacturasIA{% endblock %}
+
+{% block content %}
+{% set meses = ['','Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'] %}
+
+<div class="mb-5 flex items-start justify-between flex-wrap gap-3">
+  <div>
+    <h1 class="text-2xl font-bold text-gray-900">Historial de Facturas</h1>
+    <p class="text-gray-500 text-sm mt-1">{{ meses[mes] }} {{ anio }}</p>
+  </div>
+  <a href="/exportar?mes={{ mes }}&anio={{ anio }}"
+     class="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-lg transition shrink-0">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+    </svg>
+    Excel SIAT
+  </a>
+</div>
+
+<!-- Filtros -->
+<form method="GET" action="/historial" id="form-filtros"
+      class="bg-white rounded-xl border border-gray-100 shadow-sm p-4 mb-5"
+      hx-get="/historial" hx-target="#tabla-container" hx-trigger="change">
+  <div class="flex flex-wrap gap-3 items-end">
+    <!-- Buscar -->
+    <div class="flex-1 min-w-[180px]">
+      <label class="block text-xs font-medium text-gray-500 mb-1">Buscar</label>
+      <input type="text" name="buscar" value="{{ buscar or '' }}"
+             placeholder="Proveedor, NIT..."
+             class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+    </div>
+    <!-- Mes -->
+    <div>
+      <label class="block text-xs font-medium text-gray-500 mb-1">Mes</label>
+      <select name="mes" class="text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+        {% for m in range(1,13) %}
+        <option value="{{ m }}" {% if m == mes %}selected{% endif %}>{{ meses[m] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <!-- Año -->
+    <div>
+      <label class="block text-xs font-medium text-gray-500 mb-1">Año</label>
+      <select name="anio" class="text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+        {% for y in range(hoy.year, hoy.year - 3, -1) %}
+        <option value="{{ y }}" {% if y == anio %}selected{% endif %}>{{ y }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <!-- Tipo -->
+    <div>
+      <label class="block text-xs font-medium text-gray-500 mb-1">Tipo</label>
+      <select name="tipo" class="text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <option value="" {% if not tipo %}selected{% endif %}>Todos</option>
+        <option value="compras" {% if tipo == 'compras' %}selected{% endif %}>Compras</option>
+        <option value="ventas"  {% if tipo == 'ventas'  %}selected{% endif %}>Ventas</option>
+      </select>
+    </div>
+    <!-- Confianza IA -->
+    <div>
+      <label class="block text-xs font-medium text-gray-500 mb-1">Confianza IA</label>
+      <select name="confianza_filtro" class="text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <option value="" {% if not confianza_filtro %}selected{% endif %}>Todas</option>
+        <option value="baja"  {% if confianza_filtro == 'baja'  %}selected{% endif %}>Baja (&lt;50%)</option>
+        <option value="media" {% if confianza_filtro == 'media' %}selected{% endif %}>Media (50-79%)</option>
+        <option value="alta"  {% if confianza_filtro == 'alta'  %}selected{% endif %}>Alta (≥80%)</option>
+      </select>
+    </div>
+    <!-- Monto mín -->
+    <div>
+      <label class="block text-xs font-medium text-gray-500 mb-1">Monto mín. (Bs.)</label>
+      <input type="number" step="0.01" name="monto_min" value="{{ monto_min or '' }}"
+             placeholder="0"
+             class="w-28 text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+    </div>
+    <!-- Monto máx -->
+    <div>
+      <label class="block text-xs font-medium text-gray-500 mb-1">Monto máx. (Bs.)</label>
+      <input type="number" step="0.01" name="monto_max" value="{{ monto_max or '' }}"
+             placeholder="∞"
+             class="w-28 text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+    </div>
+    <!-- Botones -->
+    <div class="flex gap-2 ml-auto">
+      <button type="submit"
+              class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition">
+        Filtrar
+      </button>
+      <a href="/historial?mes={{ mes }}&anio={{ anio }}"
+         class="px-4 py-2 border border-gray-200 hover:bg-gray-50 text-gray-600 text-sm rounded-lg transition">
+        Limpiar
+      </a>
+    </div>
+  </div>
+</form>
+
+<!-- Totales rapidos -->
+<div class="grid grid-cols-3 gap-4 mb-5">
+  <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+    <p class="text-xs text-gray-500 uppercase tracking-wide">Facturas</p>
+    <p class="text-2xl font-bold text-gray-800 mt-1">{{ totales.n }}</p>
+    {% if baja_confianza > 0 %}
+    <p class="text-xs text-orange-500 mt-1 font-medium">{{ baja_confianza }} con baja confianza</p>
+    {% endif %}
+  </div>
+  <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+    <p class="text-xs text-gray-500 uppercase tracking-wide">Total Compras</p>
+    <p class="text-2xl font-bold text-blue-600 mt-1">Bs. {{ "%.0f"|format(totales.tc) }}</p>
+  </div>
+  <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+    <p class="text-xs text-gray-500 uppercase tracking-wide">Total Ventas</p>
+    <p class="text-2xl font-bold text-green-600 mt-1">Bs. {{ "%.0f"|format(totales.tv) }}</p>
+  </div>
+</div>
+
+<!-- Tabla -->
+<div id="tabla-container">
+  {% include "_tabla_facturas.html" %}
+</div>
+
+<!-- Modal editar factura -->
+<div id="modal-editar" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+  <div id="modal-editar-inner" class="bg-white rounded-2xl shadow-2xl max-w-lg w-full mx-4 overflow-hidden">
+    <!-- Cabecera -->
+    <div class="bg-blue-50 border-b border-blue-100 px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="bg-blue-100 rounded-full p-2">
+          <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+          </svg>
+        </div>
+        <p class="font-bold text-blue-900 text-base">Editar Factura</p>
+      </div>
+      <button onclick="cerrarEditar()" class="text-gray-400 hover:text-gray-600 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+    <!-- Cuerpo -->
+    <div class="px-6 py-5">
+      <input type="hidden" id="edit-id">
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">N° Factura</label>
+          <input type="text" id="edit-nf"
+                 class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1"><span id="edit-nit-label">NIT Proveedor</span></label>
+          <input type="text" id="edit-nit"
+                 class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+        </div>
+        <div class="col-span-2">
+          <label class="block text-xs font-medium text-gray-600 mb-1"><span id="edit-proveedor-label">Proveedor</span></label>
+          <input type="text" id="edit-proveedor"
+                 class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Fecha</label>
+          <input type="date" id="edit-fecha"
+                 class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Tipo</label>
+          <select id="edit-tipo" onchange="actualizarLabelsTipo(this.value)"
+                  class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+            <option value="compras">Compras</option>
+            <option value="ventas">Ventas</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Subtotal (Bs.)</label>
+          <input type="number" step="0.01" id="edit-subtotal"
+                 class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">IVA 13% (Bs.)</label>
+          <input type="number" step="0.01" id="edit-iva"
+                 class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+        </div>
+        <div class="col-span-2">
+          <label class="block text-xs font-medium text-gray-600 mb-1">Total (Bs.)</label>
+          <input type="number" step="0.01" id="edit-total"
+                 class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+        </div>
+        <div class="col-span-2">
+          <label class="block text-xs font-medium text-gray-600 mb-1">Código de autorización</label>
+          <input type="text" id="edit-cod"
+                 class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                 placeholder="Opcional">
+        </div>
+      </div>
+      <p id="edit-error" class="hidden mt-3 text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
+    </div>
+    <!-- Acciones -->
+    <div class="px-6 pb-5 flex gap-3" id="edit-acciones">
+      <button onclick="cerrarEditar()"
+              class="flex-1 py-2.5 px-4 border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-lg text-sm font-medium transition">
+        Cancelar
+      </button>
+      <button onclick="guardarEdicion()"
+              class="flex-1 py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold transition">
+        Guardar cambios
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal imagen completa -->
+<div id="modal-img-full" class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-black/80"
+     onclick="this.classList.add('hidden')">
+  <img id="modal-img-full-src" src="" alt="Factura" class="max-h-screen max-w-full object-contain rounded shadow-2xl">
+</div>
+
+<script>
+function actualizarLabelsTipo(tipo) {
+  document.getElementById('edit-nit-label').textContent      = tipo === 'compras' ? 'NIT Proveedor' : 'NIT Cliente';
+  document.getElementById('edit-proveedor-label').textContent = tipo === 'compras' ? 'Proveedor' : 'Cliente';
+}
+
+function abrirEditar(data) {
+  document.getElementById('edit-id').value        = data.id;
+  document.getElementById('edit-nf').value        = data.nf;
+  document.getElementById('edit-nit').value       = data.nit;
+  document.getElementById('edit-proveedor').value = data.proveedor;
+  document.getElementById('edit-fecha').value     = data.fecha;
+  document.getElementById('edit-subtotal').value  = data.subtotal;
+  document.getElementById('edit-total').value     = data.total;
+  document.getElementById('edit-iva').value       = data.iva;
+  document.getElementById('edit-tipo').value      = data.tipo;
+  document.getElementById('edit-cod').value       = data.cod || '';
+  document.getElementById('edit-error').classList.add('hidden');
+  actualizarLabelsTipo(data.tipo);
+
+  const inner = document.getElementById('modal-editar-inner');
+  // Imagen al lado si confianza baja y tiene imagen
+  const imgPanel = document.getElementById('edit-img-panel');
+  if (imgPanel) imgPanel.remove();
+
+  if (data.confianza < 80 && data.tiene_imagen) {
+    inner.classList.remove('max-w-lg');
+    inner.classList.add('max-w-4xl', 'flex');
+    const panel = document.createElement('div');
+    panel.id = 'edit-img-panel';
+    panel.className = 'w-72 shrink-0 bg-gray-100 border-r border-gray-200 flex items-center justify-center p-2';
+    panel.innerHTML = `<img src="/factura/${data.id}/imagen" alt="Factura original"
+      class="max-w-full max-h-[500px] object-contain rounded cursor-zoom-in"
+      onclick="document.getElementById('modal-img-full-src').src='/factura/${data.id}/imagen';document.getElementById('modal-img-full').classList.remove('hidden')"
+      onerror="this.parentElement.innerHTML='<p class=\'text-xs text-gray-400 p-4 text-center\'>Imagen no disponible</p>'">`;
+    inner.insertBefore(panel, inner.firstChild);
+  } else {
+    inner.classList.remove('max-w-4xl', 'flex');
+    inner.classList.add('max-w-lg');
+  }
+
+  document.getElementById('modal-editar').classList.remove('hidden');
+}
+
+function cerrarEditar() {
+  document.getElementById('modal-editar').classList.add('hidden');
+}
+
+async function guardarEdicion() {
+  const id   = document.getElementById('edit-id').value;
+  const tipo = document.getElementById('edit-tipo').value;
+  const esVentas = tipo === 'ventas';
+  const datos = {
+    numero_factura:      document.getElementById('edit-nf').value,
+    nit_proveedor:       esVentas ? null : document.getElementById('edit-nit').value,
+    proveedor:           esVentas ? null : document.getElementById('edit-proveedor').value,
+    nit_cliente:         esVentas ? document.getElementById('edit-nit').value : null,
+    cliente:             esVentas ? document.getElementById('edit-proveedor').value : null,
+    fecha_factura:       document.getElementById('edit-fecha').value,
+    subtotal:            parseFloat(document.getElementById('edit-subtotal').value) || 0,
+    total:               parseFloat(document.getElementById('edit-total').value) || 0,
+    iva:                 parseFloat(document.getElementById('edit-iva').value) || 0,
+    codigo_autorizacion: document.getElementById('edit-cod').value || null,
+    tipo_factura:        tipo,
+  };
+
+  try {
+    const resp = await fetch(`/factura/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(datos),
+    });
+    const result = await resp.json();
+    if (result.ok) {
+      cerrarEditar();
+      location.reload();
+    } else {
+      const errEl = document.getElementById('edit-error');
+      errEl.textContent = result.detail || 'Error al guardar';
+      errEl.classList.remove('hidden');
+    }
+  } catch (e) {
+    const errEl = document.getElementById('edit-error');
+    errEl.textContent = 'Error de conexion. Intenta de nuevo.';
+    errEl.classList.remove('hidden');
+  }
+}
+
+// Cerrar modal al hacer clic fuera
+document.getElementById('modal-editar').addEventListener('click', function(e) {
+  if (e.target === this) cerrarEditar();
+});
+
+async function reprocesarFactura(id, btn) {
+  if (!confirm('¿Reprocesar esta factura con la IA? Se actualizarán los datos extraídos. No consume saldo.')) return;
+  const original = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<svg class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path></svg>';
+  try {
+    const resp = await fetch(`/factura/${id}/reprocesar`, { method: 'POST' });
+    const d = await resp.json();
+    if (d.ok) {
+      location.reload();
+    } else {
+      alert('Error: ' + (d.error || 'No se pudo reprocesar'));
+      btn.innerHTML = original;
+      btn.disabled = false;
+    }
+  } catch(e) {
+    alert('Error de conexión');
+    btn.innerHTML = original;
+    btn.disabled = false;
+  }
+}
+</script>
+
+{% endblock %}

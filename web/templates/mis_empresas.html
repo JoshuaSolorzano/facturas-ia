@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Mis Empresas — FacturasIA{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex items-center justify-between flex-wrap gap-3">
+  <div>
+    <h1 class="text-2xl font-bold text-gray-900">Mis Empresas</h1>
+    <p class="text-gray-500 text-sm mt-1">Gestiona las empresas que operas desde tu cuenta</p>
+  </div>
+</div>
+
+<!-- Empresa principal -->
+<div class="bg-white rounded-xl shadow-sm border border-blue-100 p-5 mb-6">
+  <div class="flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="bg-blue-100 rounded-lg p-2">
+        <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+        </svg>
+      </div>
+      <div>
+        <p class="font-semibold text-gray-900">{{ empresa_base.nombre }}</p>
+        {% if empresa_base.nit %}
+        <p class="text-xs text-gray-400">NIT: {{ empresa_base.nit }}</p>
+        {% endif %}
+        <p class="text-xs text-blue-500 font-medium mt-0.5">Empresa principal (tu cuenta)</p>
+      </div>
+    </div>
+    {% if empresa_activa_id != empresa_base.id %}
+    <form method="POST" action="/empresa/cambiar">
+      <input type="hidden" name="empresa_id" value="{{ empresa_base.id }}"/>
+      <button type="submit"
+              class="text-sm px-3 py-1.5 border border-blue-200 text-blue-600 rounded-lg hover:bg-blue-50 transition">
+        Operar esta
+      </button>
+    </form>
+    {% else %}
+    <span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full font-medium">Activa</span>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Sub-empresas -->
+<div class="bg-white rounded-xl shadow-sm border border-gray-100 mb-6">
+  <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+    <h2 class="font-semibold text-gray-800">Empresas que gestionas</h2>
+    <span class="text-xs text-gray-400">{{ subempresas|length }} empresa(s)</span>
+  </div>
+
+  {% if subempresas %}
+  <div class="divide-y divide-gray-50">
+    {% for se in subempresas %}
+    <div class="px-6 py-4 flex items-center justify-between hover:bg-gray-50">
+      <div class="flex items-center gap-3">
+        <div class="bg-gray-100 rounded-lg p-2">
+          <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+          </svg>
+        </div>
+        <div>
+          <p class="font-medium text-gray-800">{{ se.nombre }}</p>
+          {% if se.nit %}
+          <p class="text-xs text-gray-400">NIT: {{ se.nit }}</p>
+          {% endif %}
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        {% if empresa_activa_id == se.id %}
+        <span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full font-medium">Activa</span>
+        {% else %}
+        <form method="POST" action="/empresa/cambiar">
+          <input type="hidden" name="empresa_id" value="{{ se.id }}"/>
+          <button type="submit"
+                  class="text-sm px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition">
+            Operar
+          </button>
+        </form>
+        {% endif %}
+        <form method="POST" action="/mis-empresas/{{ se.id }}/eliminar"
+              onsubmit="return confirm('¿Eliminar {{ se.nombre }}? Solo es posible si no tiene facturas.')">
+          <button type="submit"
+                  class="text-sm px-2 py-1.5 text-red-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+            </svg>
+          </button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="px-6 py-10 text-center text-gray-400 text-sm">
+    No tienes empresas adicionales aun.
+  </div>
+  {% endif %}
+</div>
+
+<!-- Formulario nueva sub-empresa -->
+<div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+  <h2 class="font-semibold text-gray-800 mb-4">Agregar empresa</h2>
+  <form method="POST" action="/mis-empresas/crear" class="flex flex-wrap gap-3 items-end">
+    <div class="flex-1 min-w-48">
+      <label class="block text-xs font-medium text-gray-600 mb-1">Nombre de la empresa *</label>
+      <input type="text" name="nombre" required placeholder="Ej: Ferretería López"
+             class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"/>
+    </div>
+    <div class="w-40">
+      <label class="block text-xs font-medium text-gray-600 mb-1">NIT</label>
+      <input type="text" name="nit" placeholder="123456789"
+             class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"/>
+    </div>
+    <button type="submit"
+            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition">
+      Agregar
+    </button>
+  </form>
+  <p class="text-xs text-gray-400 mt-3">
+    Las facturas de esta empresa se descuentan de tu saldo de paquetes.
+  </p>
+</div>
+
+{% endblock %}

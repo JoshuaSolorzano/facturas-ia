@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block title %}Perfil — FacturasIA{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <h1 class="text-2xl font-bold text-gray-900">Perfil</h1>
+  <p class="text-gray-500 text-sm mt-1">Datos de tu empresa y contraseña de acceso</p>
+</div>
+
+{% if msg_ok %}
+<div class="mb-5 px-4 py-3 bg-green-50 border border-green-200 rounded-lg text-sm text-green-700 font-medium">
+  {{ msg_ok }}
+</div>
+{% endif %}
+{% if msg_error %}
+<div class="mb-5 px-4 py-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700 font-medium">
+  {{ msg_error }}
+</div>
+{% endif %}
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+  <!-- ── Datos de la empresa ───────────────────────────── -->
+  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+    <h2 class="font-semibold text-gray-800 mb-5">Datos de la empresa</h2>
+    <form method="POST" action="/perfil/empresa" class="space-y-4">
+      <div>
+        <label class="block text-xs font-medium text-gray-600 mb-1">Nombre / Razón social *</label>
+        <input type="text" name="nombre" value="{{ empresa.nombre }}" required
+               class="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-600 mb-1">NIT</label>
+        <input type="text" name="nit" value="{{ empresa.nit or '' }}"
+               class="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-600 mb-1">Email de contacto</label>
+        <input type="email" name="email_contacto" value="{{ empresa.email_contacto or '' }}"
+               class="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-600 mb-1">Teléfono</label>
+        <input type="text" name="telefono" value="{{ empresa.telefono or '' }}"
+               class="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-600 mb-1">Dirección</label>
+        <input type="text" name="direccion" value="{{ empresa.direccion or '' }}"
+               class="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+      </div>
+      <button type="submit"
+              class="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition">
+        Guardar cambios
+      </button>
+    </form>
+  </div>
+
+  <!-- ── Cambiar contraseña ────────────────────────────── -->
+  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+    <h2 class="font-semibold text-gray-800 mb-5">Cambiar contraseña</h2>
+    <form method="POST" action="/perfil/password" class="space-y-4">
+      <div>
+        <label class="block text-xs font-medium text-gray-600 mb-1">Contraseña actual *</label>
+        <input type="password" name="password_actual" required
+               class="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-600 mb-1">Nueva contraseña *</label>
+        <input type="password" name="password_nueva" required minlength="6" id="pwd-nueva"
+               class="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+        <p class="text-xs text-gray-400 mt-1">Mínimo 6 caracteres</p>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-600 mb-1">Confirmar nueva contraseña *</label>
+        <input type="password" name="password_confirmar" required minlength="6" id="pwd-confirmar"
+               class="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+        <p id="pwd-match-msg" class="text-xs mt-1 hidden"></p>
+      </div>
+      <button type="submit" id="btn-cambiar-pwd"
+              class="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition">
+        Cambiar contraseña
+      </button>
+    </form>
+  </div>
+
+</div>
+
+<!-- ── Gestión de usuarios ───────────────────────────────────────────── -->
+<div class="mt-6 bg-white rounded-xl shadow-sm border border-gray-100">
+  <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+    <div>
+      <h2 class="font-semibold text-gray-800">Usuarios de la empresa</h2>
+      <p class="text-xs text-gray-400 mt-0.5">Los usuarios creados aquí quedan asignados a tu empresa</p>
+    </div>
+    <button onclick="document.getElementById('modal-nuevo-usuario').classList.remove('hidden')"
+            class="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg transition">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+      </svg>
+      Nuevo usuario
+    </button>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 text-xs text-gray-500 uppercase border-b border-gray-100">
+        <tr>
+          <th class="px-5 py-3 text-left">Nombre</th>
+          <th class="px-5 py-3 text-left">Email</th>
+          <th class="px-5 py-3 text-center">Estado</th>
+          <th class="px-5 py-3 text-left">Último acceso</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-50">
+        {% for u in usuarios_empresa %}
+        <tr class="hover:bg-gray-50">
+          <td class="px-5 py-3 font-medium text-gray-900">
+            {{ u.nombre }}
+            {% if u.id == usuario.id %}
+            <span class="ml-1 text-xs text-blue-500">(tú)</span>
+            {% endif %}
+          </td>
+          <td class="px-5 py-3 text-gray-500">{{ u.email }}</td>
+          <td class="px-5 py-3 text-center">
+            {% if u.activo %}
+            <span class="w-2 h-2 rounded-full bg-green-400 inline-block"></span>
+            {% else %}
+            <span class="w-2 h-2 rounded-full bg-gray-300 inline-block"></span>
+            {% endif %}
+          </td>
+          <td class="px-5 py-3 text-gray-400 text-xs">
+            {{ u.ultimo_acceso.strftime('%d/%m/%Y %H:%M') if u.ultimo_acceso else 'Nunca' }}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="4" class="px-5 py-8 text-center text-gray-400">Sin usuarios aún.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal nuevo usuario -->
+<div id="modal-nuevo-usuario" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 px-4">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6">
+    <div class="flex items-center justify-between mb-5">
+      <h2 class="text-lg font-semibold">Nuevo Usuario</h2>
+      <button onclick="document.getElementById('modal-nuevo-usuario').classList.add('hidden')"
+              class="text-gray-400 hover:text-gray-600">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+    <form method="POST" action="/perfil/usuario/crear" class="space-y-4">
+      <div>
+        <label class="block text-xs font-medium text-gray-600 mb-1">Nombre completo *</label>
+        <input type="text" name="nombre" required
+               class="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-600 mb-1">Email *</label>
+        <input type="email" name="email" required
+               class="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-600 mb-1">Contraseña *</label>
+        <input type="password" name="password" required minlength="6"
+               class="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+        <p class="text-xs text-gray-400 mt-1">Mínimo 6 caracteres</p>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button type="button"
+                onclick="document.getElementById('modal-nuevo-usuario').classList.add('hidden')"
+                class="flex-1 py-2 border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition">
+          Cancelar
+        </button>
+        <button type="submit"
+                class="flex-1 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition">
+          Crear usuario
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+(function () {
+  const nueva     = document.getElementById('pwd-nueva');
+  const confirmar = document.getElementById('pwd-confirmar');
+  const msg       = document.getElementById('pwd-match-msg');
+  const btn       = document.getElementById('btn-cambiar-pwd');
+
+  function verificar() {
+    if (!confirmar.value) { msg.classList.add('hidden'); return; }
+    if (nueva.value === confirmar.value) {
+      msg.textContent = 'Las contraseñas coinciden';
+      msg.className = 'text-xs mt-1 text-green-600';
+      btn.disabled = false;
+    } else {
+      msg.textContent = 'Las contraseñas no coinciden';
+      msg.className = 'text-xs mt-1 text-red-500';
+      btn.disabled = true;
+    }
+  }
+
+  nueva.addEventListener('input', verificar);
+  confirmar.addEventListener('input', verificar);
+})();
+</script>
+{% endblock %}

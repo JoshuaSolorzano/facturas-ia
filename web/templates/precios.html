@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+{% block title %}Precios — FacturasIA{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto">
+
+  <!-- Encabezado -->
+  <div class="text-center mb-12">
+    <h1 class="text-3xl font-bold text-gray-900">Planes y Precios</h1>
+    <p class="text-gray-500 mt-3 text-base max-w-xl mx-auto">
+      Paga solo por lo que usas. Compra un paquete de facturas con validez de 30 días
+      y procésalas cuando quieras.
+    </p>
+  </div>
+
+  <!-- Tarjetas de planes -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+
+    <!-- Básico -->
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 flex flex-col">
+      <div class="mb-4">
+        <p class="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1">Básico</p>
+        <p class="text-4xl font-bold text-gray-900">Bs. 150</p>
+        <p class="text-sm text-gray-400 mt-1">por 100 facturas</p>
+      </div>
+      <ul class="space-y-2 text-sm text-gray-600 flex-1 mb-6">
+        <li class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+          </svg>
+          100 facturas
+        </li>
+        <li class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+          </svg>
+          Válido 30 días
+        </li>
+        <li class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+          </svg>
+          Exportación SIAT
+        </li>
+        <li class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+          </svg>
+          Reporte IVA
+        </li>
+        <li class="flex items-center gap-2 text-gray-400">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M1.5 Bs./factura"/>
+          </svg>
+          Bs. 1.50 / factura
+        </li>
+      </ul>
+      <a href="mailto:contacto@facturasai.com?subject=Quiero%20el%20plan%20Básico"
+         class="block text-center py-2.5 border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-xl text-sm font-medium transition">
+        Contratar
+      </a>
+    </div>
+
+    <!-- Profesional (destacado) -->
+    <div class="bg-blue-600 rounded-2xl shadow-lg p-6 flex flex-col relative overflow-hidden">
+      <div class="absolute top-0 right-0 bg-blue-500 text-white text-xs font-bold px-3 py-1 rounded-bl-xl">
+        Popular
+      </div>
+      <div class="mb-4">
+        <p class="text-xs font-semibold text-blue-200 uppercase tracking-widest mb-1">Profesional</p>
+        <p class="text-4xl font-bold text-white">Bs. 500</p>
+        <p class="text-sm text-blue-200 mt-1">por 500 facturas</p>
+      </div>
+      <ul class="space-y-2 text-sm text-blue-100 flex-1 mb-6">
+        <li class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-blue-200 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+          </svg>
+          500 facturas
+        </li>
+        <li class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-blue-200 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+          </svg>
+          Válido 30 días
+        </li>
+        <li class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-blue-200 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+          </svg>
+          Todo lo del Básico
+        </li>
+        <li class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-blue-200 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+          </svg>
+          Carga masiva
+        </li>
+        <li class="flex items-center gap-2 text-blue-200">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+          </svg>
+          Bs. 1.00 / factura
+        </li>
+      </ul>
+      <a href="mailto:contacto@facturasai.com?subject=Quiero%20el%20plan%20Profesional"
+         class="block text-center py-2.5 bg-white hover:bg-blue-50 text-blue-700 rounded-xl text-sm font-bold transition">
+        Contratar
+      </a>
+    </div>
+
+    <!-- Estudio contable -->
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 flex flex-col">
+      <div class="mb-4">
+        <p class="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1">Estudio</p>
+        <p class="text-4xl font-bold text-gray-900">Bs. 1.500</p>
+        <p class="text-sm text-gray-400 mt-1">por 2.000 facturas</p>
+      </div>
+      <ul class="space-y-2 text-sm text-gray-600 flex-1 mb-6">
+        <li class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+          </svg>
+          2.000 facturas
+        </li>
+        <li class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+          </svg>
+          Válido 30 días
+        </li>
+        <li class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+          </svg>
+          Todo lo del Profesional
+        </li>
+        <li class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+          </svg>
+          Multi-empresa
+        </li>
+        <li class="flex items-center gap-2 text-gray-400">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+          </svg>
+          Bs. 0.75 / factura
+        </li>
+      </ul>
+      <a href="mailto:contacto@facturasai.com?subject=Quiero%20el%20plan%20Estudio"
+         class="block text-center py-2.5 border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-xl text-sm font-medium transition">
+        Contratar
+      </a>
+    </div>
+
+    <!-- Pay as you go -->
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 flex flex-col">
+      <div class="mb-4">
+        <p class="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1">Pay as you go</p>
+        <p class="text-4xl font-bold text-gray-900">A medida</p>
+        <p class="text-sm text-gray-400 mt-1">paquetes personalizados</p>
+      </div>
+      <ul class="space-y-2 text-sm text-gray-600 flex-1 mb-6">
+        <li class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+          </svg>
+          Cantidad a tu elección
+        </li>
+        <li class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+          </svg>
+          Válido 30 días
+        </li>
+        <li class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+          </svg>
+          Todo incluido
+        </li>
+        <li class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+          </svg>
+          Sin contrato mensual
+        </li>
+      </ul>
+      <a href="mailto:contacto@facturasai.com?subject=Quiero%20un%20paquete%20personalizado"
+         class="block text-center py-2.5 border border-blue-300 hover:bg-blue-50 text-blue-600 rounded-xl text-sm font-medium transition">
+        Consultar
+      </a>
+    </div>
+
+  </div>
+
+  <!-- Cómo funciona -->
+  <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 mb-10">
+    <h2 class="font-bold text-gray-800 text-lg mb-6 text-center">¿Cómo funciona?</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+      <div class="text-center">
+        <div class="w-12 h-12 bg-blue-100 rounded-2xl flex items-center justify-center mx-auto mb-3">
+          <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+          </svg>
+        </div>
+        <p class="font-semibold text-gray-800 text-sm">1. Comprás un paquete</p>
+        <p class="text-xs text-gray-400 mt-1">Elegís la cantidad de facturas que necesitás. Sin suscripción mensual.</p>
+      </div>
+      <div class="text-center">
+        <div class="w-12 h-12 bg-green-100 rounded-2xl flex items-center justify-center mx-auto mb-3">
+          <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+          </svg>
+        </div>
+        <p class="font-semibold text-gray-800 text-sm">2. Subís tus facturas</p>
+        <p class="text-xs text-gray-400 mt-1">Foto, PDF o XML. La IA extrae todos los datos automáticamente.</p>
+      </div>
+      <div class="text-center">
+        <div class="w-12 h-12 bg-purple-100 rounded-2xl flex items-center justify-center mx-auto mb-3">
+          <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+          </svg>
+        </div>
+        <p class="font-semibold text-gray-800 text-sm">3. Exportás al SIAT</p>
+        <p class="text-xs text-gray-400 mt-1">Descargás el libro de compras/ventas en el formato exacto del SIN.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- FAQ -->
+  <div class="mb-10">
+    <h2 class="font-bold text-gray-800 text-lg mb-5 text-center">Preguntas frecuentes</h2>
+    <div class="space-y-3 max-w-2xl mx-auto">
+      <details class="bg-white rounded-xl border border-gray-100 shadow-sm">
+        <summary class="px-5 py-4 text-sm font-medium text-gray-800 cursor-pointer list-none flex items-center justify-between">
+          ¿Qué pasa si no uso todas mis facturas en 30 días?
+          <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </summary>
+        <p class="px-5 pb-4 text-sm text-gray-500">
+          Las facturas no usadas vencen junto con el paquete a los 30 días. Por eso recomendamos elegir un paquete acorde a tu volumen mensual real.
+        </p>
+      </details>
+      <details class="bg-white rounded-xl border border-gray-100 shadow-sm">
+        <summary class="px-5 py-4 text-sm font-medium text-gray-800 cursor-pointer list-none flex items-center justify-between">
+          ¿Puedo comprar más paquetes antes de que venza el actual?
+          <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </summary>
+        <p class="px-5 pb-4 text-sm text-gray-500">
+          Sí. Los paquetes se acumulan y se consumen en orden de antigüedad (el más viejo primero).
+        </p>
+      </details>
+      <details class="bg-white rounded-xl border border-gray-100 shadow-sm">
+        <summary class="px-5 py-4 text-sm font-medium text-gray-800 cursor-pointer list-none flex items-center justify-between">
+          ¿Qué formatos de factura acepta el sistema?
+          <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </summary>
+        <p class="px-5 pb-4 text-sm text-gray-500">
+          JPG, PNG (foto con tu celular), PDF y XML (facturas electrónicas del SIN). La IA procesa todos por igual.
+        </p>
+      </details>
+      <details class="bg-white rounded-xl border border-gray-100 shadow-sm">
+        <summary class="px-5 py-4 text-sm font-medium text-gray-800 cursor-pointer list-none flex items-center justify-between">
+          ¿El export es compatible con el sistema SIN / SIAT?
+          <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </summary>
+        <p class="px-5 pb-4 text-sm text-gray-500">
+          Sí. El archivo Excel generado sigue el formato del Libro de Compras y Ventas requerido por el Servicio de Impuestos Nacionales de Bolivia.
+        </p>
+      </details>
+    </div>
+  </div>
+
+  <!-- CTA -->
+  <div class="bg-blue-600 rounded-2xl p-8 text-center text-white">
+    <h2 class="text-xl font-bold mb-2">¿Listo para empezar?</h2>
+    <p class="text-blue-200 text-sm mb-6">Contactanos y te activamos tu cuenta en menos de 24 horas.</p>
+    <a href="mailto:contacto@facturasai.com?subject=Quiero%20empezar%20con%20FacturasIA"
+       class="inline-block bg-white text-blue-700 font-bold px-6 py-3 rounded-xl text-sm hover:bg-blue-50 transition">
+      Contactar ahora
+    </a>
+  </div>
+
+</div>
+{% endblock %}

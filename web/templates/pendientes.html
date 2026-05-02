@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+{% block title %}Por revisar — FacturasIA{% endblock %}
+
+{% block content %}
+<div class="mb-5 flex items-start justify-between flex-wrap gap-3">
+  <div>
+    <h1 class="text-2xl font-bold text-gray-900">Facturas por revisar</h1>
+    <p class="text-gray-500 text-sm mt-1">
+      Revisa y corrige los datos extraídos antes de confirmar al historial.
+      El saldo ya fue descontado — rechazar devuelve la factura a tu saldo.
+    </p>
+  </div>
+  {% if pendientes %}
+  <button onclick="aprobarTodas()"
+          class="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold rounded-lg transition">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+    </svg>
+    Aprobar todas
+  </button>
+  {% endif %}
+</div>
+
+{% if not pendientes %}
+<div class="bg-white rounded-xl border border-gray-100 shadow-sm px-6 py-16 text-center">
+  <svg class="w-14 h-14 text-gray-200 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+  </svg>
+  <p class="text-gray-400 font-medium text-lg">Todo al día</p>
+  <p class="text-gray-400 text-sm mt-1">No tienes facturas pendientes de revisión.</p>
+  <a href="/procesar" class="mt-4 inline-block text-sm text-blue-600 hover:underline">Subir facturas</a>
+</div>
+{% else %}
+
+<div id="lista-pendientes" class="space-y-4">
+{% for p in pendientes %}
+{% set conf = p.confianza if p.confianza is not none else 100 %}
+{% set es_imagen = p.archivo_origen and (p.archivo_origen.endswith('.jpg') or p.archivo_origen.endswith('.jpeg') or p.archivo_origen.endswith('.png') or p.archivo_origen.endswith('.pdf')) %}
+<div id="pend-{{ p.id }}" class="bg-white rounded-xl border {% if conf < 80 %}border-orange-200{% else %}border-gray-100{% endif %} shadow-sm overflow-hidden">
+
+  <!-- Cabecera de la tarjeta -->
+  <div class="px-5 py-3 flex items-center justify-between gap-3 {% if conf < 80 %}bg-orange-50 border-b border-orange-100{% else %}bg-gray-50 border-b border-gray-100{% endif %}">
+    <div class="flex items-center gap-3 min-w-0">
+      <span class="text-sm font-medium text-gray-700 truncate">{{ p.archivo_origen or 'Archivo' }}</span>
+      {% if conf >= 80 %}
+      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700">
+        <span class="w-1.5 h-1.5 rounded-full bg-green-500 inline-block"></span>{{ conf }}%
+      </span>
+      {% elif conf >= 50 %}
+      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-700">
+        <span class="w-1.5 h-1.5 rounded-full bg-yellow-500 inline-block"></span>{{ conf }}%
+      </span>
+      {% else %}
+      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-orange-100 text-orange-700">
+        <span class="w-1.5 h-1.5 rounded-full bg-orange-500 inline-block"></span>{{ conf }}% — revisión recomendada
+      </span>
+      {% endif %}
+      {% if p.nit_validado == false %}
+      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700" title="El NIT no fue encontrado en el padrón del SIN Bolivia">
+        ⚠ NIT no válido
+      </span>
+      {% endif %}
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <button onclick="rechazarPendiente({{ p.id }})"
+              class="px-3 py-1.5 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition">
+        Rechazar
+      </button>
+      <button onclick="aprobarPendiente({{ p.id }})"
+              class="px-3 py-1.5 text-xs font-semibold text-white bg-green-600 hover:bg-green-700 rounded-lg transition">
+        Aprobar
+      </button>
+    </div>
+  </div>
+
+  <!-- Contenido: imagen + formulario -->
+  <div class="{% if es_imagen and conf < 80 %}flex gap-0{% else %}block{% endif %}">
+
+    {% if es_imagen and conf < 80 %}
+    <!-- Imagen a la izquierda (solo si confianza baja) -->
+    <div class="w-64 shrink-0 bg-gray-100 border-r border-gray-200 flex items-center justify-center p-2">
+      <img src="/pendiente/{{ p.id }}/imagen"
+           alt="Factura original"
+           class="max-w-full max-h-96 object-contain rounded cursor-zoom-in"
+           onclick="abrirImagenCompleta('/pendiente/{{ p.id }}/imagen')"
+           onerror="this.parentElement.innerHTML='<p class=\'text-xs text-gray-400 p-4 text-center\'>Imagen no disponible</p>'">
+    </div>
+    {% endif %}
+
+    <!-- Formulario de datos -->
+    <div class="flex-1 p-5">
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-gray-500 mb-1">N° Factura</label>
+          <input type="text" id="pf-{{ p.id }}-nf" value="{{ p.numero_factura or '' }}"
+                 class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-500 mb-1">Fecha</label>
+          <input type="date" id="pf-{{ p.id }}-fecha" value="{{ p.fecha_factura or '' }}"
+                 class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-500 mb-1">Tipo</label>
+          <select id="pf-{{ p.id }}-tipo"
+                  class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+            <option value="compras" {% if p.tipo_factura == 'compras' %}selected{% endif %}>Compras</option>
+            <option value="ventas"  {% if p.tipo_factura == 'ventas'  %}selected{% endif %}>Ventas</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-500 mb-1">NIT Proveedor / Cliente</label>
+          <input type="text" id="pf-{{ p.id }}-nit"
+                 value="{{ (p.nit_proveedor if p.tipo_factura == 'compras' else p.nit_cliente) or '' }}"
+                 class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400
+                        {% if p.nit_validado == false %}border-red-300 bg-red-50{% endif %}">
+        </div>
+        <div class="col-span-2">
+          <label class="block text-xs font-medium text-gray-500 mb-1">Proveedor / Cliente</label>
+          <input type="text" id="pf-{{ p.id }}-proveedor"
+                 value="{{ (p.proveedor if p.tipo_factura == 'compras' else p.cliente) or '' }}"
+                 class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-500 mb-1">Subtotal (Bs.)</label>
+          <input type="number" step="0.01" id="pf-{{ p.id }}-subtotal" value="{{ p.subtotal or '' }}"
+                 class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-500 mb-1">IVA (Bs.)</label>
+          <input type="number" step="0.01" id="pf-{{ p.id }}-iva" value="{{ p.iva or '' }}"
+                 class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-500 mb-1">Total (Bs.)</label>
+          <input type="number" step="0.01" id="pf-{{ p.id }}-total" value="{{ p.total or '' }}"
+                 class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-500 mb-1">Cód. Autorización (CUF)</label>
+          <input type="text" id="pf-{{ p.id }}-cod" value="{{ p.codigo_autorizacion or '' }}"
+                 placeholder="Opcional"
+                 class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+        </div>
+      </div>
+      <p id="pf-{{ p.id }}-err" class="hidden mt-3 text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
+    </div>
+  </div>
+
+</div>
+{% endfor %}
+</div>
+
+{% endif %}
+
+<!-- Modal imagen completa -->
+<div id="modal-img" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80"
+     onclick="this.classList.add('hidden')">
+  <img id="modal-img-src" src="" alt="Factura" class="max-h-screen max-w-full object-contain rounded shadow-2xl">
+</div>
+
+<script>
+function abrirImagenCompleta(url) {
+  document.getElementById('modal-img-src').src = url;
+  document.getElementById('modal-img').classList.remove('hidden');
+}
+
+function recogerDatos(pid) {
+  const tipo = document.getElementById(`pf-${pid}-tipo`).value;
+  return {
+    numero_factura:      document.getElementById(`pf-${pid}-nf`).value,
+    tipo_factura:        tipo,
+    nit_proveedor:       tipo === 'compras' ? document.getElementById(`pf-${pid}-nit`).value : null,
+    proveedor:           tipo === 'compras' ? document.getElementById(`pf-${pid}-proveedor`).value : null,
+    nit_cliente:         tipo === 'ventas'  ? document.getElementById(`pf-${pid}-nit`).value : null,
+    cliente:             tipo === 'ventas'  ? document.getElementById(`pf-${pid}-proveedor`).value : null,
+    fecha_factura:       document.getElementById(`pf-${pid}-fecha`).value,
+    subtotal:            parseFloat(document.getElementById(`pf-${pid}-subtotal`).value) || 0,
+    iva:                 parseFloat(document.getElementById(`pf-${pid}-iva`).value) || 0,
+    total:               parseFloat(document.getElementById(`pf-${pid}-total`).value) || 0,
+    codigo_autorizacion: document.getElementById(`pf-${pid}-cod`).value || null,
+  };
+}
+
+async function aprobarPendiente(pid) {
+  const datos = recogerDatos(pid);
+  const errEl = document.getElementById(`pf-${pid}-err`);
+
+  // Primero guardar cambios, luego aprobar
+  try {
+    const r1 = await fetch(`/pendiente/${pid}/editar`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(datos),
+    });
+    if (!r1.ok) throw new Error('Error guardando cambios');
+
+    const r2 = await fetch(`/pendiente/${pid}/aprobar`, { method: 'POST' });
+    const d2 = await r2.json();
+    if (!d2.ok) throw new Error(d2.error || 'Error aprobando');
+
+    // Eliminar tarjeta del DOM
+    const tarjeta = document.getElementById(`pend-${pid}`);
+    tarjeta.style.transition = 'opacity 0.3s';
+    tarjeta.style.opacity = '0';
+    setTimeout(() => {
+      tarjeta.remove();
+      if (document.querySelectorAll('[id^="pend-"]').length === 0) {
+        location.reload();
+      }
+    }, 300);
+  } catch(e) {
+    errEl.textContent = e.message;
+    errEl.classList.remove('hidden');
+  }
+}
+
+async function rechazarPendiente(pid) {
+  if (!confirm('¿Rechazar esta factura? El saldo será devuelto a tu cuenta.')) return;
+  try {
+    const r = await fetch(`/pendiente/${pid}/rechazar`, { method: 'POST' });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || 'Error rechazando');
+
+    const tarjeta = document.getElementById(`pend-${pid}`);
+    tarjeta.style.transition = 'opacity 0.3s';
+    tarjeta.style.opacity = '0';
+    setTimeout(() => {
+      tarjeta.remove();
+      if (document.querySelectorAll('[id^="pend-"]').length === 0) {
+        location.reload();
+      }
+    }, 300);
+  } catch(e) {
+    alert('Error: ' + e.message);
+  }
+}
+
+async function aprobarTodas() {
+  if (!confirm('¿Aprobar todas las facturas pendientes con los datos actuales?')) return;
+  const tarjetas = document.querySelectorAll('[id^="pend-"]');
+  for (const tarjeta of tarjetas) {
+    const pid = tarjeta.id.replace('pend-', '');
+    const datos = recogerDatos(pid);
+    await fetch(`/pendiente/${pid}/editar`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(datos),
+    });
+    await fetch(`/pendiente/${pid}/aprobar`, { method: 'POST' });
+    tarjeta.style.opacity = '0.3';
+  }
+  location.reload();
+}
+</script>
+
+{% endblock %}

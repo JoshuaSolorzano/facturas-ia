@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}Exportar Excel — FacturasIA{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <h1 class="text-2xl font-bold text-gray-900">Exportar Excel SIAT</h1>
+  <p class="text-gray-500 text-sm mt-1">Genera el libro de compras y ventas en formato SIAT para el SIN Bolivia</p>
+</div>
+
+<div class="max-w-lg">
+
+  <!-- Selector de periodo -->
+  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-5">
+    <h2 class="font-semibold text-gray-800 mb-4">Seleccionar periodo</h2>
+    <form method="GET" action="/exportar" class="flex gap-3 items-end flex-wrap">
+      <div>
+        <label class="block text-xs font-medium text-gray-600 mb-1">Mes</label>
+        <select name="mes"
+                class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+          {% set meses = ["Enero","Febrero","Marzo","Abril","Mayo","Junio",
+                          "Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"] %}
+          {% for i in range(1, 13) %}
+          <option value="{{ i }}" {% if i == mes %}selected{% endif %}>{{ meses[i-1] }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-600 mb-1">Año</label>
+        <select name="anio"
+                class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+          {% for y in range(2023, 2028) %}
+          <option value="{{ y }}" {% if y == anio %}selected{% endif %}>{{ y }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit"
+              class="px-4 py-2 border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-lg text-sm font-medium transition">
+        Ver periodo
+      </button>
+    </form>
+  </div>
+
+  <!-- Aviso de duplicados -->
+  {% if duplicados > 0 %}
+  <div class="mb-5 px-4 py-4 bg-yellow-50 border border-yellow-300 rounded-xl flex items-start gap-3">
+    <svg class="w-5 h-5 text-yellow-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+    </svg>
+    <div>
+      <p class="font-semibold text-yellow-800 text-sm">
+        {{ duplicados }} factura{{ 's' if duplicados > 1 else '' }} posiblemente duplicada{{ 's' if duplicados > 1 else '' }}
+      </p>
+      <p class="text-yellow-700 text-xs mt-0.5">
+        Se encontraron facturas con el mismo NIT + N° de factura en este periodo.
+        En el Excel aparecen marcadas en amarillo. Verifica antes de subir al SIAT.
+      </p>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Boton de descarga -->
+  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+    <div class="flex items-center gap-4 mb-5">
+      <div class="bg-green-100 rounded-xl p-3">
+        <svg class="w-7 h-7 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+        </svg>
+      </div>
+      <div>
+        <p class="font-semibold text-gray-800">Libro SIAT — {{ ["","Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"][mes] }} {{ anio }}</p>
+        <p class="text-xs text-gray-400 mt-0.5">Hoja Compras + Hoja Ventas en formato SIAT Bolivia</p>
+      </div>
+    </div>
+
+    {% if duplicados > 0 %}
+    <p class="text-xs text-yellow-700 bg-yellow-50 border border-yellow-200 rounded-lg px-3 py-2 mb-4">
+      El Excel incluira las filas duplicadas marcadas en amarillo para que puedas revisarlas.
+    </p>
+    {% endif %}
+
+    <div class="flex flex-col gap-3">
+      <a href="/exportar/descargar?mes={{ mes }}&anio={{ anio }}"
+         class="flex items-center justify-center gap-2 w-full py-3 px-4 bg-green-600 hover:bg-green-700
+                text-white font-semibold rounded-lg transition text-sm shadow">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+        </svg>
+        Descargar Todo
+      </a>
+      <div class="flex gap-3">
+        <a href="/exportar/descargar?mes={{ mes }}&anio={{ anio }}&tipo=compras"
+           class="flex items-center justify-center gap-2 flex-1 py-2.5 px-4 bg-blue-600 hover:bg-blue-700
+                  text-white font-semibold rounded-lg transition text-sm shadow">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+          </svg>
+          Solo Compras
+        </a>
+        <a href="/exportar/descargar?mes={{ mes }}&anio={{ anio }}&tipo=ventas"
+           class="flex items-center justify-center gap-2 flex-1 py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700
+                  text-white font-semibold rounded-lg transition text-sm shadow">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+          </svg>
+          Solo Ventas
+        </a>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+{% if duplicados > 0 %}
+<!-- Modal de duplicados — se abre automaticamente al cargar la pagina -->
+<div id="modal-duplicados"
+     class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+  <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full mx-4 overflow-hidden">
+
+    <!-- Cabecera -->
+    <div class="bg-yellow-50 border-b border-yellow-200 px-6 py-5 flex items-center gap-3">
+      <div class="bg-yellow-100 rounded-full p-2 shrink-0">
+        <svg class="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+        </svg>
+      </div>
+      <div>
+        <p class="font-bold text-yellow-900 text-base">Facturas duplicadas detectadas</p>
+        <p class="text-yellow-700 text-xs mt-0.5">Periodo: {{ ["","Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"][mes] }} {{ anio }}</p>
+      </div>
+    </div>
+
+    <!-- Cuerpo -->
+    <div class="px-6 py-5">
+      <p class="text-gray-700 text-sm mb-3">
+        Se encontraron <span class="font-bold text-yellow-700">{{ duplicados }} factura{{ 's' if duplicados > 1 else '' }}</span>
+        con el mismo NIT de proveedor y N° de factura ya registrados en este periodo.
+      </p>
+      <ul class="text-sm text-gray-600 space-y-1.5 mb-4">
+        <li class="flex items-start gap-2">
+          <span class="text-yellow-500 mt-0.5">•</span>
+          Las facturas duplicadas <strong>se guardaron igual</strong> — no se perdio informacion.
+        </li>
+        <li class="flex items-start gap-2">
+          <span class="text-yellow-500 mt-0.5">•</span>
+          En el Excel apareceran <strong>marcadas en amarillo</strong> para que las identifiques facilmente.
+        </li>
+        <li class="flex items-start gap-2">
+          <span class="text-yellow-500 mt-0.5">•</span>
+          Revisa el historial y elimina las duplicadas antes de subir al <strong>SIAT</strong>.
+        </li>
+      </ul>
+    </div>
+
+    <!-- Acciones -->
+    <div class="px-6 pb-5 flex gap-3">
+      <a href="/historial"
+         class="flex-1 text-center py-2.5 px-4 border border-gray-200 hover:bg-gray-50
+                text-gray-700 rounded-lg text-sm font-medium transition">
+        Ver historial
+      </a>
+      <button onclick="document.getElementById('modal-duplicados').classList.add('hidden')"
+              class="flex-1 py-2.5 px-4 bg-yellow-500 hover:bg-yellow-600
+                     text-white rounded-lg text-sm font-semibold transition">
+        Entendido, continuar
+      </button>
+    </div>
+
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

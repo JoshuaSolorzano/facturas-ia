@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% block title %}Ingresos — Admin FacturasIA{% endblock %}
+
+{% block content %}
+{% set nombres_mes = ['','Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'] %}
+{% set nombres_mes_largo = ['','Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'] %}
+
+<!-- Encabezado -->
+<div class="mb-6 flex items-center justify-between flex-wrap gap-3">
+  <div>
+    <h1 class="text-2xl font-bold text-gray-900">Reporte de Ingresos</h1>
+    <p class="text-gray-500 text-sm mt-1">Paquetes vendidos y facturacion por cliente</p>
+  </div>
+  <!-- Selector de año -->
+  <form method="GET" action="/admin/ingresos" class="flex items-center gap-2">
+    <label class="text-sm text-gray-500">Año:</label>
+    <select name="anio" onchange="this.form.submit()"
+            class="text-sm border border-gray-200 rounded-lg px-3 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-gray-400">
+      {% for a in anios %}
+      <option value="{{ a }}" {% if a == anio %}selected{% endif %}>{{ a }}</option>
+      {% endfor %}
+      {% if anio not in anios %}
+      <option value="{{ anio }}" selected>{{ anio }}</option>
+      {% endif %}
+    </select>
+  </form>
+</div>
+
+<!-- Tarjetas resumen del año -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-8">
+  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+    <p class="text-xs font-medium text-gray-500 uppercase tracking-wide">Ingresos {{ anio }}</p>
+    <p class="text-3xl font-bold text-green-600 mt-2">
+      Bs. {{ "%.0f"|format(total_anio.ingresos_bs or 0) }}
+    </p>
+    <p class="text-xs text-gray-400 mt-1">{{ total_anio.num_paquetes }} paquetes vendidos</p>
+  </div>
+  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+    <p class="text-xs font-medium text-gray-500 uppercase tracking-wide">Facturas vendidas</p>
+    <p class="text-3xl font-bold text-blue-600 mt-2">
+      {{ total_anio.facturas_vendidas or 0 }}
+    </p>
+    <p class="text-xs text-gray-400 mt-1">Total de facturas en paquetes</p>
+  </div>
+  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+    <p class="text-xs font-medium text-gray-500 uppercase tracking-wide">Clientes activos</p>
+    <p class="text-3xl font-bold text-gray-700 mt-2">{{ por_empresa|length }}</p>
+    <p class="text-xs text-gray-400 mt-1">Con al menos 1 paquete en {{ anio }}</p>
+  </div>
+</div>
+
+<!-- Gráfico de barras (ingresos por mes) -->
+<div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-8">
+  <h2 class="font-semibold text-gray-800 mb-4">Ingresos por mes — {{ anio }}</h2>
+  {% set max_val = grafico_ingresos | max %}
+  {% if max_val > 0 %}
+  <div class="flex items-end gap-2 h-40">
+    {% for i in range(12) %}
+    {% set pct = (grafico_ingresos[i] / max_val * 100) | round | int %}
+    <div class="flex-1 flex flex-col items-center gap-1">
+      {% if grafico_ingresos[i] > 0 %}
+      <p class="text-xs text-gray-500 font-medium">{{ "%.0f"|format(grafico_ingresos[i]) }}</p>
+      {% else %}
+      <p class="text-xs text-transparent">0</p>
+      {% endif %}
+      <div class="w-full rounded-t-sm {% if grafico_ingresos[i] > 0 %}bg-green-500{% else %}bg-gray-100{% endif %}"
+           style="height: {{ [pct, 4] | max }}%"></div>
+      <p class="text-xs text-gray-400">{{ nombres_mes[i+1] }}</p>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="h-40 flex items-center justify-center text-gray-300 text-sm">
+    Sin datos para {{ anio }}
+  </div>
+  {% endif %}
+</div>
+
+<!-- Ingresos por cliente -->
+<div class="bg-white rounded-xl shadow-sm border border-gray-100 mb-8">
+  <div class="px-6 py-4 border-b border-gray-100">
+    <h2 class="font-semibold text-gray-800">Por cliente — {{ anio }}</h2>
+  </div>
+  {% if por_empresa %}
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
+        <tr>
+          <th class="px-5 py-3 text-left">Cliente</th>
+          <th class="px-5 py-3 text-right">Paquetes</th>
+          <th class="px-5 py-3 text-right">Facturas vendidas</th>
+          <th class="px-5 py-3 text-right">Ingresos Bs.</th>
+          <th class="px-5 py-3 text-right">% del total</th>
+          <th class="px-5 py-3 text-right">Ultimo paquete</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-50">
+        {% set total_ing = total_anio.ingresos_bs or 1 %}
+        {% for r in por_empresa %}
+        <tr class="hover:bg-gray-50">
+          <td class="px-5 py-3 font-medium text-gray-900">{{ r.empresa }}</td>
+          <td class="px-5 py-3 text-right text-gray-600">{{ r.num_paquetes }}</td>
+          <td class="px-5 py-3 text-right text-gray-600">{{ r.facturas_vendidas }}</td>
+          <td class="px-5 py-3 text-right font-semibold text-green-700">
+            Bs. {{ "%.2f"|format(r.ingresos_bs or 0) }}
+          </td>
+          <td class="px-5 py-3 text-right">
+            {% set pct_cli = ((r.ingresos_bs or 0) / total_ing * 100) | round(1) %}
+            <div class="flex items-center justify-end gap-2">
+              <div class="w-16 bg-gray-100 rounded-full h-1.5">
+                <div class="bg-green-400 h-1.5 rounded-full" style="width: {{ pct_cli }}%"></div>
+              </div>
+              <span class="text-gray-500 text-xs w-10 text-right">{{ pct_cli }}%</span>
+            </div>
+          </td>
+          <td class="px-5 py-3 text-right text-gray-400 text-xs">{{ r.ultimo_paquete }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="px-6 py-10 text-center text-gray-400 text-sm">Sin ventas en {{ anio }}</div>
+  {% endif %}
+</div>
+
+<!-- Resumen por mes (tabla) -->
+{% if por_mes %}
+<div class="bg-white rounded-xl shadow-sm border border-gray-100 mb-8">
+  <div class="px-6 py-4 border-b border-gray-100">
+    <h2 class="font-semibold text-gray-800">Resumen mensual — {{ anio }}</h2>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
+        <tr>
+          <th class="px-5 py-3 text-left">Mes</th>
+          <th class="px-5 py-3 text-right">Paquetes</th>
+          <th class="px-5 py-3 text-right">Facturas vendidas</th>
+          <th class="px-5 py-3 text-right">Ingresos Bs.</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-50">
+        {% for r in por_mes %}
+        <tr class="hover:bg-gray-50 {% if r.mes == hoy.month and anio == hoy.year %}bg-green-50{% endif %}">
+          <td class="px-5 py-3 font-medium text-gray-800">
+            {{ nombres_mes_largo[r.mes] }}
+            {% if r.mes == hoy.month and anio == hoy.year %}
+            <span class="ml-1 text-xs text-green-600 font-normal">(actual)</span>
+            {% endif %}
+          </td>
+          <td class="px-5 py-3 text-right text-gray-600">{{ r.num_paquetes }}</td>
+          <td class="px-5 py-3 text-right text-gray-600">{{ r.facturas_vendidas }}</td>
+          <td class="px-5 py-3 text-right font-semibold text-green-700">
+            Bs. {{ "%.2f"|format(r.ingresos_bs or 0) }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot class="border-t-2 border-gray-200 bg-gray-50">
+        <tr>
+          <td class="px-5 py-3 font-semibold text-gray-800">Total {{ anio }}</td>
+          <td class="px-5 py-3 text-right font-semibold text-gray-800">{{ total_anio.num_paquetes }}</td>
+          <td class="px-5 py-3 text-right font-semibold text-gray-800">{{ total_anio.facturas_vendidas or 0 }}</td>
+          <td class="px-5 py-3 text-right font-bold text-green-700 text-base">
+            Bs. {{ "%.2f"|format(total_anio.ingresos_bs or 0) }}
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- Detalle completo de paquetes -->
+<div class="bg-white rounded-xl shadow-sm border border-gray-100">
+  <div class="px-6 py-4 border-b border-gray-100">
+    <h2 class="font-semibold text-gray-800">Detalle de paquetes — {{ anio }}</h2>
+  </div>
+  {% if detalle %}
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
+        <tr>
+          <th class="px-5 py-3 text-left">Fecha</th>
+          <th class="px-5 py-3 text-left">Cliente</th>
+          <th class="px-5 py-3 text-left">Paquete</th>
+          <th class="px-5 py-3 text-right">Facturas</th>
+          <th class="px-5 py-3 text-right">Usadas</th>
+          <th class="px-5 py-3 text-right">Precio Bs.</th>
+          <th class="px-5 py-3 text-center">Vence</th>
+          <th class="px-5 py-3 text-center">Estado</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-50">
+        {% for r in detalle %}
+        <tr class="hover:bg-gray-50">
+          <td class="px-5 py-3 text-gray-500 text-xs font-mono">{{ r.fecha_compra }}</td>
+          <td class="px-5 py-3 font-medium text-gray-900">{{ r.empresa }}</td>
+          <td class="px-5 py-3 text-gray-700">{{ r.paquete }}</td>
+          <td class="px-5 py-3 text-right text-gray-700">{{ r.facturas_total }}</td>
+          <td class="px-5 py-3 text-right text-gray-500">{{ r.facturas_usadas }}</td>
+          <td class="px-5 py-3 text-right font-medium text-gray-800">
+            Bs. {{ "%.2f"|format(r.precio_bs or 0) }}
+          </td>
+          <td class="px-5 py-3 text-center text-xs text-gray-400 font-mono">{{ r.fecha_expira }}</td>
+          <td class="px-5 py-3 text-center">
+            {% if not r.activo %}
+            <span class="px-2 py-0.5 bg-gray-100 text-gray-500 rounded-full text-xs">Cancelado</span>
+            {% elif r.vigente %}
+            <span class="px-2 py-0.5 bg-green-100 text-green-700 rounded-full text-xs">Activo</span>
+            {% else %}
+            <span class="px-2 py-0.5 bg-red-100 text-red-500 rounded-full text-xs">Expirado</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="px-6 py-10 text-center text-gray-400 text-sm">Sin paquetes vendidos en {{ anio }}</div>
+  {% endif %}
+</div>
+
+{% endblock %}

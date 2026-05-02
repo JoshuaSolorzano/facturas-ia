@@ -1,0 +1,899 @@
+{% extends "base.html" %}
+{% block title %}Subir Factura — FacturasIA{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex items-start justify-between gap-4 flex-wrap">
+  <div>
+    <h1 class="text-2xl font-bold text-gray-900">Subir Facturas</h1>
+    <p class="text-gray-500 text-sm mt-1">Sube imagenes, PDFs o XMLs — la IA extrae los datos automaticamente</p>
+  </div>
+  {% if cuota is defined %}
+  <div class="flex items-center gap-3 bg-white border {% if cuota.tiene_saldo %}border-gray-200{% else %}border-red-200 bg-red-50{% endif %} rounded-xl px-4 py-3 shrink-0">
+    {% if cuota.tiene_saldo %}
+    <div class="w-2.5 h-2.5 rounded-full bg-green-400 shrink-0"></div>
+    <div>
+      <p class="text-sm font-semibold text-gray-800">{{ cuota.facturas_disponibles }} facturas disponibles</p>
+      {% if cuota.dias_hasta_expiracion is not none %}
+      <p class="text-xs text-gray-400">Vence en {{ cuota.dias_hasta_expiracion }} días</p>
+      {% endif %}
+    </div>
+    {% else %}
+    <div class="w-2.5 h-2.5 rounded-full bg-red-400 shrink-0"></div>
+    <div>
+      <p class="text-sm font-semibold text-red-700">Sin saldo disponible</p>
+      <p class="text-xs text-red-400">Contacta al administrador</p>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<!-- Tabs de modo -->
+<div class="flex gap-1 bg-gray-100 rounded-xl p-1 mb-6 w-fit">
+  <button onclick="setModo('individual')" id="tab-individual"
+          class="tab-btn px-4 py-2 rounded-lg text-sm font-medium transition bg-white shadow text-blue-700">
+    Una por una
+  </button>
+  <button onclick="setModo('masiva')" id="tab-masiva"
+          class="tab-btn px-4 py-2 rounded-lg text-sm font-medium transition text-gray-500 hover:text-gray-700">
+    Carga masiva
+  </button>
+  <button onclick="setModo('carpeta')" id="tab-carpeta"
+          class="tab-btn px-4 py-2 rounded-lg text-sm font-medium transition text-gray-500 hover:text-gray-700">
+    Desde carpeta
+  </button>
+</div>
+
+<!-- ── MODO INDIVIDUAL ─────────────────────────────────────────────────────── -->
+<div id="modo-individual">
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+
+      {% if error is defined and error %}
+      <div class="mb-5 px-4 py-3 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2">
+        <svg class="w-4 h-4 text-red-500 shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+          <path fill-rule="evenodd"
+                d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
+                clip-rule="evenodd"/>
+        </svg>
+        <p class="text-sm text-red-700">{{ error }}</p>
+      </div>
+      {% endif %}
+
+      <form id="form-individual" method="POST" action="/procesar" enctype="multipart/form-data">
+
+        <!-- Drop zone individual -->
+        <div id="drop-zone-ind"
+             class="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center cursor-pointer
+                    hover:border-blue-400 hover:bg-blue-50 transition mb-5"
+             onclick="document.getElementById('archivo-ind').click()"
+             ondragover="event.preventDefault(); this.classList.add('border-blue-500','bg-blue-50')"
+             ondragleave="this.classList.remove('border-blue-500','bg-blue-50')"
+             ondrop="handleDropInd(event)">
+          <svg class="w-12 h-12 text-gray-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+          </svg>
+          <p class="text-gray-600 font-medium">Arrastra tu factura aqui</p>
+          <p class="text-gray-400 text-sm mt-1">o haz click para seleccionar</p>
+          <p class="text-gray-300 text-xs mt-2">JPG · PNG · PDF · XML — Max 10MB</p>
+          <input type="file" id="archivo-ind" name="archivo"
+                 accept=".jpg,.jpeg,.png,.pdf,.xml"
+                 class="hidden" onchange="mostrarArchivoInd(this)"/>
+        </div>
+
+        <!-- Camara movil (solo imagen) -->
+        <button type="button"
+                onclick="document.getElementById('archivo-camara').click()"
+                class="w-full mb-5 flex items-center justify-center gap-2 py-2.5 border border-gray-200
+                       rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+          Tomar foto con camara
+        </button>
+        <input type="file" id="archivo-camara" name="archivo"
+               accept="image/*" capture="environment"
+               class="hidden" onchange="mostrarArchivoInd(this)"/>
+
+        <!-- Nombre archivo seleccionado -->
+        <div id="archivo-ind-nombre" class="hidden mb-5 px-4 py-3 bg-blue-50 rounded-lg flex items-center gap-3">
+          <svg class="w-5 h-5 text-blue-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+          </svg>
+          <span id="nombre-archivo-ind" class="text-sm text-blue-700 font-medium truncate"></span>
+        </div>
+
+        <!-- Tipo -->
+        <div class="mb-5">
+          <label class="block text-sm font-medium text-gray-700 mb-2">Tipo de factura</label>
+          <div class="flex gap-3">
+            <label class="flex-1 flex items-center gap-2 border border-gray-200 rounded-lg p-3 cursor-pointer hover:bg-gray-50 has-[:checked]:border-blue-500 has-[:checked]:bg-blue-50 transition">
+              <input type="radio" name="tipo" value="compras" checked class="text-blue-600"/>
+              <div>
+                <p class="text-sm font-medium text-gray-800">Compras</p>
+                <p class="text-xs text-gray-400">Facturas que recibes</p>
+              </div>
+            </label>
+            <label class="flex-1 flex items-center gap-2 border border-gray-200 rounded-lg p-3 cursor-pointer hover:bg-gray-50 has-[:checked]:border-green-500 has-[:checked]:bg-green-50 transition">
+              <input type="radio" name="tipo" value="ventas" class="text-green-600"/>
+              <div>
+                <p class="text-sm font-medium text-gray-800">Ventas</p>
+                <p class="text-xs text-gray-400">Facturas que emites</p>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <button type="submit" id="btn-individual"
+                class="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold
+                       rounded-lg transition text-sm shadow flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M13 10V3L4 14h7v7l9-11h-7z"/>
+          </svg>
+          Procesar con IA
+        </button>
+      </form>
+    </div>
+
+    <!-- Resultado individual -->
+    <div>
+      {% if resultado %}
+        {% if resultado.ok %}
+        <div class="bg-white rounded-xl shadow-sm border border-green-200 p-6">
+          <div class="flex items-center gap-3 mb-5">
+            <div class="bg-green-100 rounded-full p-2">
+              <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+              </svg>
+            </div>
+            <div>
+              <p class="font-semibold text-green-800">Factura procesada</p>
+              <p class="text-xs text-gray-400">ID {{ resultado.factura_id }}</p>
+            </div>
+          </div>
+          <dl class="space-y-2 text-sm">
+            {% set campos = [
+              ("N° Factura",       resultado.numero_factura),
+              ("Cód. Autorización",resultado.codigo_autorizacion),
+              ("Fecha",            resultado.fecha_factura),
+              ("Proveedor",        resultado.proveedor),
+              ("NIT Proveedor",    resultado.nit_proveedor),
+              ("Cliente",          resultado.cliente),
+              ("Subtotal",         "Bs. " ~ "%.2f"|format(resultado.subtotal or 0)),
+              ("IVA 13%",          "Bs. " ~ "%.2f"|format(resultado.iva or 0)),
+              ("TOTAL",            "Bs. " ~ "%.2f"|format(resultado.total or 0)),
+              ("Items",            resultado.n_items ~ " lineas"),
+              ("Tipo",             resultado.tipo),
+            ] %}
+            {% for label, valor in campos %}
+            <div class="flex justify-between py-1.5 border-b border-gray-50">
+              <dt class="text-gray-500">{{ label }}</dt>
+              <dd class="font-medium text-gray-800 text-right max-w-xs truncate">{{ valor or '—' }}</dd>
+            </div>
+            {% endfor %}
+          </dl>
+          <!-- Indicador de confianza -->
+          {% set conf = resultado.confianza if resultado.confianza is not none else 100 %}
+          <div class="mt-4 flex items-center justify-between py-3 px-4 rounded-lg
+            {% if conf >= 80 %}bg-green-50 border border-green-200
+            {% elif conf >= 50 %}bg-yellow-50 border border-yellow-200
+            {% else %}bg-orange-50 border border-orange-200{% endif %}">
+            <div>
+              <p class="text-xs font-semibold
+                {% if conf >= 80 %}text-green-800{% elif conf >= 50 %}text-yellow-800{% else %}text-orange-800{% endif %}">
+                Confianza IA: {{ conf }}%
+              </p>
+              <p class="text-xs mt-0.5
+                {% if conf >= 80 %}text-green-600{% elif conf >= 50 %}text-yellow-600{% else %}text-orange-600{% endif %}">
+                {% if conf >= 80 %}Todos los campos principales fueron extraidos correctamente.
+                {% elif conf >= 50 %}Algunos campos pueden estar incompletos, verifica antes de exportar.
+                {% else %}Varios campos criticos no pudieron extraerse. Revision manual recomendada.{% endif %}
+              </p>
+            </div>
+            <div class="w-16 h-2 bg-gray-200 rounded-full overflow-hidden ml-4 shrink-0">
+              <div class="h-2 rounded-full
+                {% if conf >= 80 %}bg-green-500{% elif conf >= 50 %}bg-yellow-500{% else %}bg-orange-500{% endif %}"
+                   style="width: {{ conf }}%"></div>
+            </div>
+          </div>
+
+          <div class="mt-4 flex gap-2">
+            <a href="/procesar"
+               class="flex-1 text-center py-2 px-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition">
+              Subir otra
+            </a>
+            <a href="/historial"
+               class="flex-1 text-center py-2 px-3 border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-lg text-sm font-medium transition">
+              Ver historial
+            </a>
+          </div>
+        </div>
+        {% else %}
+        <div class="bg-white rounded-xl shadow-sm border border-red-200 p-6">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="bg-red-100 rounded-full p-2">
+              <svg class="w-6 h-6 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+            </div>
+            <p class="font-semibold text-red-800">Error al procesar</p>
+          </div>
+          <p class="text-sm text-red-600 bg-red-50 rounded-lg p-3">{{ resultado.error }}</p>
+          <a href="/procesar" class="mt-4 block text-center py-2 px-3 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">
+            Intentar de nuevo
+          </a>
+        </div>
+        {% endif %}
+      {% else %}
+      <div class="bg-gray-50 rounded-xl border-2 border-dashed border-gray-200 p-8 text-center h-full flex flex-col items-center justify-center">
+        <svg class="w-16 h-16 text-gray-200 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+        </svg>
+        <p class="text-gray-400 font-medium">El resultado aparecera aqui</p>
+        <p class="text-gray-300 text-sm mt-1">Sube una factura para comenzar</p>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ── MODO MASIVA ──────────────────────────────────────────────────────────── -->
+<div id="modo-masiva" class="hidden">
+  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
+
+    <!-- Drop zone masiva -->
+    <div id="drop-zone-mas"
+         class="border-2 border-dashed border-gray-300 rounded-xl p-10 text-center cursor-pointer
+                hover:border-blue-400 hover:bg-blue-50 transition mb-5"
+         onclick="document.getElementById('archivos-mas').click()"
+         ondragover="event.preventDefault(); this.classList.add('border-blue-500','bg-blue-50')"
+         ondragleave="this.classList.remove('border-blue-500','bg-blue-50')"
+         ondrop="handleDropMas(event)">
+      <svg class="w-14 h-14 text-gray-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+      </svg>
+      <p class="text-gray-600 font-medium">Arrastra varios archivos aqui</p>
+      <p class="text-gray-400 text-sm mt-1">o haz click para seleccionar multiples</p>
+      <p class="text-gray-300 text-xs mt-2">JPG · PNG · PDF · XML — puedes mezclar tipos</p>
+      <input type="file" id="archivos-mas" multiple
+             accept=".jpg,.jpeg,.png,.pdf,.xml"
+             class="hidden" onchange="cargarArchivosMas(this.files)"/>
+    </div>
+
+    <!-- Tipo de factura masiva -->
+    <div class="mb-5">
+      <label class="block text-sm font-medium text-gray-700 mb-2">Tipo de factura</label>
+      <div class="flex gap-3 max-w-sm">
+        <label class="flex-1 flex items-center gap-2 border border-gray-200 rounded-lg p-3 cursor-pointer hover:bg-gray-50 has-[:checked]:border-blue-500 has-[:checked]:bg-blue-50 transition">
+          <input type="radio" name="tipo-mas" value="compras" checked class="text-blue-600"/>
+          <span class="text-sm font-medium text-gray-800">Compras</span>
+        </label>
+        <label class="flex-1 flex items-center gap-2 border border-gray-200 rounded-lg p-3 cursor-pointer hover:bg-gray-50 has-[:checked]:border-green-500 has-[:checked]:bg-green-50 transition">
+          <input type="radio" name="tipo-mas" value="ventas" class="text-green-600"/>
+          <span class="text-sm font-medium text-gray-800">Ventas</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Lista de archivos pendientes -->
+    <div id="lista-archivos-mas" class="hidden mb-5">
+      <div class="flex items-center justify-between mb-2">
+        <p class="text-sm font-medium text-gray-700" id="lbl-total-mas"></p>
+        <button onclick="limpiarMasiva()" class="text-xs text-gray-400 hover:text-red-500 transition">Limpiar</button>
+      </div>
+      <div id="items-archivos-mas" class="space-y-1 max-h-48 overflow-y-auto"></div>
+    </div>
+
+    <button id="btn-iniciar-masiva" onclick="iniciarMasiva()"
+            class="hidden w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold
+                   rounded-lg transition text-sm shadow flex items-center justify-center gap-2">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M13 10V3L4 14h7v7l9-11h-7z"/>
+      </svg>
+      <span id="btn-mas-texto">Procesar todas con IA</span>
+    </button>
+  </div>
+
+  <!-- Resultados masiva -->
+  <div id="resultados-mas" class="hidden bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="font-semibold text-gray-800">Resultados</h2>
+      <span id="resumen-mas" class="text-sm text-gray-500"></span>
+    </div>
+    <!-- Barra de progreso -->
+    <div class="mb-4">
+      <div class="flex justify-between text-xs text-gray-400 mb-1">
+        <span id="prog-texto-mas">Iniciando...</span>
+      </div>
+      <div class="w-full bg-gray-100 rounded-full h-2">
+        <div id="prog-bar-mas" class="bg-blue-500 h-2 rounded-full transition-all duration-500" style="width:0%"></div>
+      </div>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-left text-xs text-gray-400 border-b border-gray-100">
+            <th class="pb-2 font-medium">Archivo</th>
+            <th class="pb-2 font-medium">N° Factura</th>
+            <th class="pb-2 font-medium">Fecha</th>
+            <th class="pb-2 font-medium">Proveedor</th>
+            <th class="pb-2 font-medium">NIT</th>
+            <th class="pb-2 font-medium">Total</th>
+            <th class="pb-2 font-medium">Confianza</th>
+          </tr>
+        </thead>
+        <tbody id="tabla-resultados-mas" class="divide-y divide-gray-50"></tbody>
+      </table>
+    </div>
+    <div class="mt-5 flex flex-wrap gap-2">
+      <button onclick="limpiarMasiva()"
+              class="px-4 py-2 border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-lg text-sm font-medium transition">
+        Subir mas
+      </button>
+      <a href="/historial"
+         class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition">
+        Ver historial
+      </a>
+      <a id="btn-exportar-mas" href="#"
+         class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+        </svg>
+        Exportar SIAT
+      </a>
+    </div>
+  </div>
+</div>
+
+
+<!-- ── MODO CARPETA ─────────────────────────────────────────────────────────── -->
+<div id="modo-carpeta" class="hidden">
+  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
+
+    <div class="border-2 border-dashed border-gray-300 rounded-xl p-10 text-center cursor-pointer
+                hover:border-blue-400 hover:bg-blue-50 transition mb-5"
+         onclick="document.getElementById('archivos-carpeta').click()">
+      <svg class="w-14 h-14 text-gray-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M3 7a2 2 0 012-2h4l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/>
+      </svg>
+      <p class="text-gray-600 font-medium">Seleccionar carpeta</p>
+      <p class="text-gray-400 text-sm mt-1">Se procesaran todos los JPG, PNG, PDF y XML dentro</p>
+      <p class="text-gray-300 text-xs mt-2">Ideal para el contador: descarga las fotos del mes a una carpeta y subilas aqui</p>
+      <input type="file" id="archivos-carpeta" webkitdirectory multiple
+             accept=".jpg,.jpeg,.png,.pdf,.xml"
+             class="hidden" onchange="cargarArchivosCarpeta(this.files)"/>
+    </div>
+
+    <!-- Tipo carpeta -->
+    <div class="mb-5">
+      <label class="block text-sm font-medium text-gray-700 mb-2">Tipo de factura</label>
+      <div class="flex gap-3 max-w-sm">
+        <label class="flex-1 flex items-center gap-2 border border-gray-200 rounded-lg p-3 cursor-pointer hover:bg-gray-50 has-[:checked]:border-blue-500 has-[:checked]:bg-blue-50 transition">
+          <input type="radio" name="tipo-car" value="compras" checked class="text-blue-600"/>
+          <span class="text-sm font-medium text-gray-800">Compras</span>
+        </label>
+        <label class="flex-1 flex items-center gap-2 border border-gray-200 rounded-lg p-3 cursor-pointer hover:bg-gray-50 has-[:checked]:border-green-500 has-[:checked]:bg-green-50 transition">
+          <input type="radio" name="tipo-car" value="ventas" class="text-green-600"/>
+          <span class="text-sm font-medium text-gray-800">Ventas</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Lista carpeta -->
+    <div id="lista-archivos-car" class="hidden mb-5">
+      <div class="flex items-center justify-between mb-2">
+        <p class="text-sm font-medium text-gray-700" id="lbl-total-car"></p>
+        <button onclick="limpiarCarpeta()" class="text-xs text-gray-400 hover:text-red-500 transition">Limpiar</button>
+      </div>
+      <div id="items-archivos-car" class="space-y-1 max-h-48 overflow-y-auto"></div>
+    </div>
+
+    <button id="btn-iniciar-carpeta" onclick="iniciarCarpeta()"
+            class="hidden w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold
+                   rounded-lg transition text-sm shadow flex items-center justify-center gap-2">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M13 10V3L4 14h7v7l9-11h-7z"/>
+      </svg>
+      <span id="btn-car-texto">Procesar carpeta con IA</span>
+    </button>
+  </div>
+
+  <!-- Resultados carpeta -->
+  <div id="resultados-car" class="hidden bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="font-semibold text-gray-800">Resultados</h2>
+      <span id="resumen-car" class="text-sm text-gray-500"></span>
+    </div>
+    <!-- Barra de progreso -->
+    <div class="mb-4">
+      <div class="flex justify-between text-xs text-gray-400 mb-1">
+        <span id="prog-texto-car">Iniciando...</span>
+      </div>
+      <div class="w-full bg-gray-100 rounded-full h-2">
+        <div id="prog-bar-car" class="bg-blue-500 h-2 rounded-full transition-all duration-500" style="width:0%"></div>
+      </div>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-left text-xs text-gray-400 border-b border-gray-100">
+            <th class="pb-2 font-medium">Archivo</th>
+            <th class="pb-2 font-medium">N° Factura</th>
+            <th class="pb-2 font-medium">Fecha</th>
+            <th class="pb-2 font-medium">Proveedor</th>
+            <th class="pb-2 font-medium">NIT</th>
+            <th class="pb-2 font-medium">Total</th>
+            <th class="pb-2 font-medium">Confianza</th>
+          </tr>
+        </thead>
+        <tbody id="tabla-resultados-car" class="divide-y divide-gray-50"></tbody>
+      </table>
+    </div>
+    <div class="mt-5 flex flex-wrap gap-2">
+      <button onclick="limpiarCarpeta()"
+              class="px-4 py-2 border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-lg text-sm font-medium transition">
+        Subir otra carpeta
+      </button>
+      <a href="/historial"
+         class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition">
+        Ver historial
+      </a>
+      <a id="btn-exportar-car" href="#"
+         class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+        </svg>
+        Exportar SIAT
+      </a>
+    </div>
+  </div>
+</div>
+
+
+<!-- Loading overlay (individual) -->
+<div id="loading-overlay"
+     class="hidden fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50">
+  <div class="bg-white rounded-2xl p-8 flex flex-col items-center gap-4 shadow-xl">
+    <svg class="animate-spin w-10 h-10 text-blue-600" fill="none" viewBox="0 0 24 24">
+      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+    </svg>
+    <p class="font-semibold text-gray-800">Procesando con IA...</p>
+    <p class="text-sm text-gray-400">Esto puede tardar unos segundos</p>
+  </div>
+</div>
+
+
+<script>
+// ── TABS ──────────────────────────────────────────────────────────────────────
+function setModo(modo) {
+  ['individual','masiva','carpeta'].forEach(m => {
+    document.getElementById('modo-' + m).classList.toggle('hidden', m !== modo);
+    const tab = document.getElementById('tab-' + m);
+    if (m === modo) {
+      tab.classList.add('bg-white','shadow','text-blue-700');
+      tab.classList.remove('text-gray-500','hover:text-gray-700');
+    } else {
+      tab.classList.remove('bg-white','shadow','text-blue-700');
+      tab.classList.add('text-gray-500','hover:text-gray-700');
+    }
+  });
+}
+
+// ── MODO INDIVIDUAL ───────────────────────────────────────────────────────────
+function mostrarArchivoInd(input) {
+  if (input.files && input.files[0]) {
+    // Sincronizar ambos inputs al mismo file
+    const otro = input.id === 'archivo-ind' ? 'archivo-camara' : 'archivo-ind';
+    const dt = new DataTransfer();
+    dt.items.add(input.files[0]);
+    document.getElementById(otro).files = dt.files;
+
+    document.getElementById('nombre-archivo-ind').textContent = input.files[0].name;
+    document.getElementById('archivo-ind-nombre').classList.remove('hidden');
+  }
+}
+
+function handleDropInd(event) {
+  event.preventDefault();
+  document.getElementById('drop-zone-ind').classList.remove('border-blue-500','bg-blue-50');
+  const files = event.dataTransfer.files;
+  if (files.length > 0) {
+    const input = document.getElementById('archivo-ind');
+    const dt = new DataTransfer();
+    dt.items.add(files[0]);
+    input.files = dt.files;
+    mostrarArchivoInd(input);
+  }
+}
+
+document.getElementById('form-individual').addEventListener('submit', function() {
+  document.getElementById('loading-overlay').classList.remove('hidden');
+  document.getElementById('btn-individual').disabled = true;
+});
+
+
+// ── Utilidad: escapar HTML para evitar XSS en innerHTML ──────────────────────
+function esc(str) {
+  if (str == null) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+// ── MODO MASIVA Y CARPETA (logica compartida) ──────────────────────────────────
+const EXTS_VALIDAS = new Set(['.jpg','.jpeg','.png','.pdf','.xml']);
+
+function filtrarArchivos(files) {
+  return Array.from(files).filter(f => {
+    const ext = '.' + f.name.split('.').pop().toLowerCase();
+    return EXTS_VALIDAS.has(ext);
+  });
+}
+
+function iconoTipo(nombre) {
+  const ext = nombre.split('.').pop().toLowerCase();
+  if (ext === 'pdf')  return '📄';
+  if (ext === 'xml')  return '🗂️';
+  return '🖼️';
+}
+
+function renderListaArchivos(archivos, contenedorId, lblId) {
+  const cont = document.getElementById(contenedorId);
+  const lbl  = document.getElementById(lblId);
+  cont.innerHTML = '';
+  lbl.textContent = archivos.length + ' archivo(s) seleccionado(s)';
+  archivos.forEach((f, i) => {
+    const div = document.createElement('div');
+    div.id = contenedorId + '-item-' + i;
+    div.className = 'flex items-center gap-2 px-3 py-2 bg-gray-50 rounded-lg text-xs';
+    div.innerHTML = `
+      <span>${iconoTipo(f.name)}</span>
+      <span class="flex-1 truncate text-gray-700">${esc(f.name)}</span>
+      <span class="text-gray-400">${(f.size/1024).toFixed(0)} KB</span>
+      <span id="${contenedorId}-estado-${i}" class="text-gray-300">—</span>
+    `;
+    cont.appendChild(div);
+  });
+}
+
+function actualizarEstado(contenedorId, i, html) {
+  const el = document.getElementById(contenedorId + '-estado-' + i);
+  if (el) el.outerHTML = html;
+}
+
+async function procesarLote(archivos, tipoRadioName, tablaId, resumenId, resultadosId, progBarId, progTextoId) {
+  const tipo = document.querySelector(`input[name="${tipoRadioName}"]:checked`).value;
+  const formData = new FormData();
+  archivos.forEach(f => formData.append('archivos', f));
+  formData.append('tipo', tipo);
+
+  // Mostrar panel de resultados con barra de progreso
+  document.getElementById(resultadosId).classList.remove('hidden');
+  document.getElementById(tablaId).innerHTML = '';
+  document.getElementById(resumenId).textContent = 'Encolando tareas...';
+
+  // Enviar archivos — responde en <1s con job_id
+  let resp, data;
+  try {
+    resp = await fetch('/procesar-masivo', { method: 'POST', body: formData });
+    data = await resp.json();
+  } catch (e) {
+    document.getElementById(resumenId).textContent = 'Error de conexion. Verifica tu red e intenta de nuevo.';
+    return;
+  }
+
+  if (data.error) {
+    document.getElementById('modal-saldo-msg').textContent = data.error;
+    document.getElementById('modal-saldo').classList.remove('hidden');
+    document.getElementById(resumenId).textContent = '';
+    return;
+  }
+
+  const { job_id, total } = data;
+  let yaRenderizados = 0;
+  let intentosFallidos = 0;
+  const MAX_INTENTOS_FALLIDOS = 5;
+  const MAX_TIEMPO_ESPERA = 10 * 60 * 1000; // 10 minutos max
+  const tiempoInicio = Date.now();
+
+  // Polling cada 2 segundos
+  await new Promise(resolve => {
+    const intervalo = setInterval(async () => {
+      // Timeout global de seguridad
+      if (Date.now() - tiempoInicio > MAX_TIEMPO_ESPERA) {
+        clearInterval(intervalo);
+        document.getElementById(resumenId).textContent = 'Tiempo de espera agotado. Revisa el historial.';
+        resolve();
+        return;
+      }
+      let job;
+      try {
+        const r = await fetch(`/job/${job_id}`);
+        job = await r.json();
+        intentosFallidos = 0; // resetear contador al tener exito
+      } catch (e) {
+        intentosFallidos++;
+        if (intentosFallidos >= MAX_INTENTOS_FALLIDOS) {
+          clearInterval(intervalo);
+          document.getElementById(resumenId).textContent = 'Error de conexion al verificar progreso. Revisa el historial.';
+          resolve();
+        }
+        return; // saltar esta iteracion
+      }
+
+      const procesadas = job.procesadas || 0;
+      const pct = total > 0 ? Math.round((procesadas / total) * 100) : 0;
+
+      document.getElementById(progBarId).style.width = pct + '%';
+      document.getElementById(progTextoId).textContent =
+        `${procesadas} / ${total} procesadas (${pct}%)`;
+
+      // Renderizar nuevos resultados que llegaron desde la ultima consulta
+      const resultados = job.resultados || [];
+      const nuevos = resultados.slice(yaRenderizados);
+      const tabla = document.getElementById(tablaId);
+
+      nuevos.forEach(r => {
+        const tr = document.createElement('tr');
+        if (r.ok) {
+          const conf = r.confianza != null ? r.confianza : 100;
+          let confBadge;
+          if (conf >= 80) {
+            confBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700"><span class="w-1.5 h-1.5 rounded-full bg-green-500 inline-block"></span>${conf}%</span>`;
+          } else if (conf >= 50) {
+            confBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-700"><span class="w-1.5 h-1.5 rounded-full bg-yellow-500 inline-block"></span>${conf}%</span>`;
+          } else {
+            confBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-orange-100 text-orange-700"><span class="w-1.5 h-1.5 rounded-full bg-orange-500 inline-block"></span>${conf}%</span>`;
+          }
+          const nit = esc(r.nit_proveedor || r.nit_cliente) || '—';
+          tr.innerHTML = `
+            <td class="py-2 pr-3 text-gray-500 text-xs truncate max-w-[120px]">${esc(r.nombre)}</td>
+            <td class="py-2 pr-3 font-mono text-gray-700 text-xs">${esc(r.numero_factura) || '—'}</td>
+            <td class="py-2 pr-3 text-gray-500 text-xs whitespace-nowrap">${esc(r.fecha_factura) || '—'}</td>
+            <td class="py-2 pr-3 text-gray-800 truncate max-w-[140px]">${esc(r.proveedor || r.cliente) || '—'}</td>
+            <td class="py-2 pr-3 font-mono text-gray-500 text-xs">${nit}</td>
+            <td class="py-2 pr-3 text-gray-700 font-medium whitespace-nowrap">${r.total ? 'Bs. ' + parseFloat(r.total).toFixed(2) : '—'}</td>
+            <td class="py-2">${confBadge}</td>
+          `;
+        } else {
+          tr.innerHTML = `
+            <td class="py-2 pr-3 text-gray-700 text-xs truncate max-w-[120px]">${esc(r.nombre)}</td>
+            <td colspan="5" class="py-2 pr-3 text-red-400 text-xs">${esc(r.error)}</td>
+            <td class="py-2"><span class="bg-red-100 text-red-600 px-2 py-0.5 rounded-full text-xs font-medium">Error</span></td>
+          `;
+        }
+        tabla.appendChild(tr);
+      });
+      yaRenderizados = resultados.length;
+
+      if (job.estado === 'completado' || procesadas >= total) {
+        clearInterval(intervalo);
+        const ok        = resultados.filter(r => r.ok).length;
+        const err       = resultados.filter(r => !r.ok).length;
+        const bconf     = resultados.filter(r => r.ok && (r.confianza != null ? r.confianza : 100) < 50).length;
+        const mediaConf = resultados.filter(r => r.ok && (r.confianza != null ? r.confianza : 100) >= 50 && (r.confianza != null ? r.confianza : 100) < 80).length;
+        document.getElementById(resumenId).textContent = `${ok} exitosas · ${err} con error`;
+        document.getElementById(progBarId).style.width = '100%';
+        document.getElementById(progTextoId).textContent = `${total} / ${total} completadas`;
+        // Actualizar link de exportar SIAT con mes/año actual
+        const ahora = new Date();
+        const exportUrl = `/exportar/descargar?mes=${ahora.getMonth()+1}&anio=${ahora.getFullYear()}`;
+        ['btn-exportar-mas', 'btn-exportar-car'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.href = exportUrl;
+        });
+        mostrarModalResumen(ok, err, bconf, mediaConf);
+        resolve();
+      }
+    }, 2000);
+  });
+}
+
+
+// ── MASIVA ────────────────────────────────────────────────────────────────────
+let archivosMas = [];
+
+function cargarArchivosMas(files) {
+  archivosMas = filtrarArchivos(files);
+  if (archivosMas.length === 0) return;
+  renderListaArchivos(archivosMas, 'items-archivos-mas', 'lbl-total-mas');
+  document.getElementById('lista-archivos-mas').classList.remove('hidden');
+  document.getElementById('btn-iniciar-masiva').classList.remove('hidden');
+  document.getElementById('resultados-mas').classList.add('hidden');
+}
+
+function handleDropMas(event) {
+  event.preventDefault();
+  document.getElementById('drop-zone-mas').classList.remove('border-blue-500','bg-blue-50');
+  cargarArchivosMas(event.dataTransfer.files);
+}
+
+async function iniciarMasiva() {
+  if (archivosMas.length === 0) return;
+  const btn = document.getElementById('btn-iniciar-masiva');
+  btn.disabled = true;
+  document.getElementById('btn-mas-texto').textContent = 'Procesando...';
+  await procesarLote(archivosMas, 'tipo-mas', 'tabla-resultados-mas', 'resumen-mas', 'resultados-mas', 'prog-bar-mas', 'prog-texto-mas');
+  btn.disabled = false;
+  document.getElementById('btn-mas-texto').textContent = 'Procesar todas con IA';
+}
+
+function limpiarMasiva() {
+  archivosMas = [];
+  document.getElementById('lista-archivos-mas').classList.add('hidden');
+  document.getElementById('btn-iniciar-masiva').classList.add('hidden');
+  document.getElementById('resultados-mas').classList.add('hidden');
+  document.getElementById('archivos-mas').value = '';
+}
+
+
+// ── CARPETA ───────────────────────────────────────────────────────────────────
+let archivosCar = [];
+
+function cargarArchivosCarpeta(files) {
+  archivosCar = filtrarArchivos(files);
+  if (archivosCar.length === 0) return;
+  renderListaArchivos(archivosCar, 'items-archivos-car', 'lbl-total-car');
+  document.getElementById('lista-archivos-car').classList.remove('hidden');
+  document.getElementById('btn-iniciar-carpeta').classList.remove('hidden');
+  document.getElementById('resultados-car').classList.add('hidden');
+}
+
+async function iniciarCarpeta() {
+  if (archivosCar.length === 0) return;
+  const btn = document.getElementById('btn-iniciar-carpeta');
+  btn.disabled = true;
+  document.getElementById('btn-car-texto').textContent = 'Procesando...';
+  await procesarLote(archivosCar, 'tipo-car', 'tabla-resultados-car', 'resumen-car', 'resultados-car', 'prog-bar-car', 'prog-texto-car');
+  btn.disabled = false;
+  document.getElementById('btn-car-texto').textContent = 'Procesar carpeta con IA';
+}
+
+function limpiarCarpeta() {
+  archivosCar = [];
+  document.getElementById('lista-archivos-car').classList.add('hidden');
+  document.getElementById('btn-iniciar-carpeta').classList.add('hidden');
+  document.getElementById('resultados-car').classList.add('hidden');
+  document.getElementById('archivos-carpeta').value = '';
+}
+
+// ── MODAL RESUMEN FINAL ───────────────────────────────────────────────────────
+function mostrarModalResumen(ok, err, bconf, mediaConf) {
+  const revisar = bconf + err;
+
+  // Titulo e icono segun resultado
+  let iconoHtml, tituloCls, titulo;
+  if (err > 0 || bconf > 0) {
+    tituloCls = bconf > 0 ? 'text-orange-900' : 'text-red-900';
+    iconoHtml = `<div class="rounded-full p-2 shrink-0 ${bconf > 0 ? 'bg-orange-100' : 'bg-red-100'}">
+      <svg class="w-6 h-6 ${bconf > 0 ? 'text-orange-600' : 'text-red-500'}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+      </svg></div>`;
+    titulo = revisar > 0 ? `${revisar} factura${revisar > 1 ? 's' : ''} para revisar` : 'Proceso completado con errores';
+  } else {
+    tituloCls = 'text-green-900';
+    iconoHtml = `<div class="bg-green-100 rounded-full p-2 shrink-0">
+      <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+      </svg></div>`;
+    titulo = 'Todo procesado correctamente';
+  }
+
+  // Construir lista de items
+  let items = '';
+  if (ok > 0 && err === 0 && bconf === 0) {
+    items += `<li class="flex items-start gap-2"><span class="text-green-500 mt-0.5">✓</span>
+      <span><strong>${ok}</strong> factura${ok > 1 ? 's' : ''} guardada${ok > 1 ? 's' : ''} correctamente.</span></li>`;
+  } else {
+    if (ok > 0)   items += `<li class="flex items-start gap-2"><span class="text-green-500 mt-0.5">✓</span>
+      <span><strong>${ok}</strong> factura${ok > 1 ? 's' : ''} guardada${ok > 1 ? 's' : ''} correctamente.</span></li>`;
+    if (err > 0)  items += `<li class="flex items-start gap-2"><span class="text-red-500 mt-0.5">✗</span>
+      <span><strong>${err}</strong> archivo${err > 1 ? 's' : ''} no pudo${err > 1 ? 'ron' : ''} procesarse. Revisa la columna de error en la tabla.</span></li>`;
+    if (bconf > 0) items += `<li class="flex items-start gap-2"><span class="text-orange-500 mt-0.5">⚠</span>
+      <span><strong>${bconf}</strong> factura${bconf > 1 ? 's' : ''} con <strong>baja confianza IA</strong> (marcadas en naranja). La IA no pudo extraer todos los campos — revision manual recomendada.</span></li>`;
+    if (mediaConf > 0) items += `<li class="flex items-start gap-2"><span class="text-yellow-500 mt-0.5">⚠</span>
+      <span><strong>${mediaConf}</strong> factura${mediaConf > 1 ? 's' : ''} con <strong>confianza media</strong> (marcadas en amarillo). Verifica los datos antes de exportar al SIAT.</span></li>`;
+  }
+
+  document.getElementById('modal-resumen-icono').innerHTML  = iconoHtml;
+  document.getElementById('modal-resumen-titulo').textContent = titulo;
+  document.getElementById('modal-resumen-titulo').className   = `font-bold text-base ${tituloCls}`;
+  document.getElementById('modal-resumen-items').innerHTML    = items;
+  document.getElementById('modal-resumen').classList.remove('hidden');
+}
+
+function cerrarModalResumen() {
+  document.getElementById('modal-resumen').classList.add('hidden');
+}
+</script>
+
+<!-- Modal resumen final de procesamiento -->
+<div id="modal-resumen"
+     class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+  <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full mx-4 overflow-hidden">
+
+    <!-- Cabecera -->
+    <div class="bg-gray-50 border-b border-gray-200 px-6 py-5 flex items-center gap-3">
+      <div id="modal-resumen-icono"></div>
+      <p id="modal-resumen-titulo" class="font-bold text-base text-gray-900"></p>
+    </div>
+
+    <!-- Cuerpo -->
+    <div class="px-6 py-5">
+      <ul id="modal-resumen-items" class="text-sm text-gray-700 space-y-2 mb-2"></ul>
+    </div>
+
+    <!-- Acciones -->
+    <div class="px-6 pb-5 flex gap-3">
+      <a href="/historial"
+         class="flex-1 text-center py-2.5 px-4 border border-gray-200 hover:bg-gray-50
+                text-gray-700 rounded-lg text-sm font-medium transition">
+        Ver historial
+      </a>
+      <button onclick="cerrarModalResumen()"
+              class="flex-1 py-2.5 px-4 bg-blue-600 hover:bg-blue-700
+                     text-white rounded-lg text-sm font-semibold transition">
+        Entendido
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- Modal saldo insuficiente -->
+<div id="modal-saldo" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 hidden">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
+    <div class="bg-red-600 px-6 py-5 flex items-center gap-3">
+      <div class="bg-white/20 rounded-full p-2">
+        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+        </svg>
+      </div>
+      <div>
+        <p class="text-white font-bold text-lg">Saldo insuficiente</p>
+        <p class="text-red-100 text-sm">No puedes procesar estos archivos</p>
+      </div>
+    </div>
+    <div class="px-6 py-5">
+      <p id="modal-saldo-msg" class="text-gray-700 text-sm mb-4"></p>
+      <div class="bg-orange-50 border border-orange-200 rounded-lg px-4 py-3 text-sm text-orange-800">
+        Recarga tu saldo desde el panel de administracion para continuar.
+      </div>
+    </div>
+    <div class="px-6 pb-5 flex gap-3">
+      <button onclick="document.getElementById('modal-saldo').classList.add('hidden')"
+              class="flex-1 py-2.5 px-4 border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-lg text-sm font-medium transition">
+        Cerrar
+      </button>
+      <a href="/historial"
+         class="flex-1 text-center py-2.5 px-4 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-semibold transition">
+        Ver historial
+      </a>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
